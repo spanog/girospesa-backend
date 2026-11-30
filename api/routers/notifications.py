@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, Field
 
 from core.auth import get_current_user_id
@@ -23,9 +23,11 @@ class DeleteManyNotificationsBody(BaseModel):
 
 @router.get("")
 def list_notifications(
+    request: Request,
     user_id: Annotated[str, Depends(get_current_user_id)],
 ) -> list[dict]:
-    return repo.list_notifications(user_id)
+    reader = getattr(request.app.state, 'notification_inbox_reader', None)
+    return reader.read(user_id) if reader is not None else repo.list_notifications(user_id)
 
 
 @router.post("/{notification_id}/read")

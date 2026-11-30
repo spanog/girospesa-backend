@@ -108,6 +108,8 @@
 
 ## Production data with local inference
 
+- Notification inbox cache belongs to `app.state`, never a mutable module singleton. Every cache reuse must verify a user-scoped PostgreSQL revision; preserve full-history API responses and uncached fallback without `DB_DSN`. Cover concurrent polls, user isolation, expiry/eviction and external insert/update/delete with `tests/test_notification_inbox.py` and `tests/integration/test_notifications_inbox.py`.
+
 - Keep machine-owned scripts, credentials, checkpoints and worker tests inside ignored `/local_extraction/`; never add them with `git add -f`. Only backend API/application/domain/infrastructure changes are deployable.
 - Local extraction endpoints require real server-side admin authorization. Use `DB_DSN` transactions locking the flyer row; offers and chunk receipt must commit atomically. No direct production database access from the Mac.
 - Preserve named XY coordinates, absolute source pages, shared normalization, chunk idempotency and fencing of expired/replaced workers. Cloud starts use optimistic status/updated_at concurrency checks and must reject local sessions.

@@ -27,6 +27,20 @@ def _normalize_ids(ids: list[str]) -> list[str]:
     return normalized
 
 
+def notification_revision(user_id: str) -> str | None:
+    if not has_direct_postgres():
+        return None
+    with get_postgres_cursor() as cursor:
+        # xmin changes on every row update, including read status and content edits.
+        # IDs also detect insert/delete pairs with an unchanged total row count.
+        cursor.execute(
+            "SELECT md5(COALESCE(string_agg(id::text || ':' || xmin::text, ',' "
+            "ORDER BY id), '')) AS revision FROM public.app_notifications WHERE user_id=%s",
+            (user_id,),
+        )
+        return cursor.fetchone()['revision']
+
+
 def list_notifications(user_id: str) -> list[dict]:
     if not has_direct_postgres():
         return (

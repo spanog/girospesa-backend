@@ -93,6 +93,10 @@ girospesa-backend/
 
 ## Concorrenza delle richieste
 
+Lo storico notifiche usa `NotificationInboxReader`, composto in `core/notification_inbox.py` e posseduto da `app.state`. Il repository restituisce un digest ordinato degli ID e delle versioni PostgreSQL `xmin`, limitato all'utente autenticato: ogni polling esegue questa query, ma non trasferisce nuovamente titoli, corpi e dati se invariati. Il digest serve solo per coerenza della cache, non per autorizzazione. Una revisione viene acquisita prima della lettura completa: una scrittura concorrente viene rilevata dalla richiesta seguente, senza attribuire a uno storico vecchio una revisione più recente.
+
+La cache LRU è separata per utente e processo, protetta da lock e restituisce copie dei dati. Limiti: 64 utenti, 4 MiB di payload JSON equivalenti complessivi, scadenza fissa di 300 secondi; l'occupazione Python effettiva è superiore al peso JSON. Sedici lock applicativi accorpano richieste concorrenti senza un dizionario illimitato di lock. Riavvio, scadenza, espulsione o modifica causano una nuova lettura completa; un errore di revisione non serve dati potenzialmente obsoleti. Senza PostgreSQL diretto si usa il percorso precedente senza cache. La query di revisione continua a leggere le versioni delle righe nel database: riduce il trasferimento, non elimina le query o il relativo costo CPU.
+
 Le route iniziali che usano client Supabase e PostgreSQL sincroni sono handler `def`: FastAPI li esegue nel proprio thread pool. Le dipendenze auth asincrone spostano verifica JWT/JWKS e caricamento del profilo nel thread pool, preservando gli stessi controlli. Streaming SSE rimane asincrono.
 
 `PostgresConnectionPool` riceve una factory e una capacità esplicite. Inizializza un solo `ThreadedConnectionPool` sotto lock e limita i checkout con un semaforo: un worker attende capacità anziché ricevere un errore di esaurimento del pool. Connessioni e slot vengono restituiti anche quando una query fallisce. Il limite rimane cinque connessioni per processo.

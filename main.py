@@ -32,6 +32,7 @@ from api.routers import (
     users,
 )
 from core.config import settings
+from core.notification_inbox import build_notification_inbox
 from core.logging_setup import configure_logging
 from core.request_timing import RequestTimingMiddleware
 from services.flyer_cleanup import FlyerCleanupService
@@ -144,6 +145,7 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+app.state.notification_inbox_reader = build_notification_inbox()
 
 app.add_middleware(
     CORSMiddleware,

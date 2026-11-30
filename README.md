@@ -14,6 +14,8 @@ Il backend valida i bearer token utente tramite signing keys/JWKS di Supabase e 
 
 Le nuove pubblicazioni generano al massimo un riepilogo giornaliero per utente, dalle 10:00 `Europe/Rome`; le novità successive al primo invio attendono il giorno seguente. Il riepilogo resta nel centro notifiche e apre `/volantini`; Web Push e FCM rispettano le preferenze dell'account. La coda esistente conserva raggruppamento e limite giornaliero anche dopo cancellazione della notifica o riavvio. È richiesto `DB_DSN`, senza modifiche al modello dati. Regole, contratto e semantica dei retry: [docs/flyer-notifications.md](docs/flyer-notifications.md).
 
+Con `DB_DSN`, ogni lettura dello storico notifiche verifica una revisione compatta nel database e riutilizza lo storico invariato dalla RAM del processo backend. La cache conserva al massimo 64 utenti e 4 MiB di payload JSON equivalenti, con scadenza di cinque minuti; storici più grandi vengono comunque restituiti integralmente senza cache. Inserimenti, modifiche e cancellazioni sono rilevati alla richiesta successiva, anche da altri dispositivi o processi. Contratto API e frequenza di aggiornamento dei client restano invariati. Non servono migrazioni, Redis o aggiornamenti delle app. Il risparmio riguarda il traffico Supabase→backend; il JSON inviato al client resta completo. Senza `DB_DSN` si mantiene la lettura completa originale.
+
 L'accettazione di un invito a una lista condivisa crea subito una notifica inbox/push per chi ha inviato l'invito, con il nome dell'utente che entra nella lista.
 L'abbandono di una lista condivisa crea subito una notifica inbox/push per il proprietario con il messaggio `<nome utente> ha lasciato la lista`.
 
